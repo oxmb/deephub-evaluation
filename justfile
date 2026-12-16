@@ -1,5 +1,5 @@
 compose := "docker compose -p deephub --env-file .env -f upstream/deephub-basic-setup/docker-compose.yml -f compose.override.yaml"
-api := "http://localhost:8081/deephub/v1"
+api := "http://localhost:8081/deephub"
 
 # Start DeepHub, create the test hall and open the UI
 default: up setup ui

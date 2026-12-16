@@ -56,6 +56,9 @@ func TestSetupCreatesEveryEntityOnce(t *testing.T) {
 	var mu sync.Mutex
 	posts := map[string]int{}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !strings.HasPrefix(r.URL.Path, "/v2/") {
+			t.Errorf("%s %s is not under API version 2", r.Method, r.URL.Path)
+		}
 		if r.Method == http.MethodPost {
 			var body map[string]any
 			if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body["id"] == nil {

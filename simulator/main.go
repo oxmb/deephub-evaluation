@@ -103,7 +103,7 @@ func (c client) do(method, path string, body any) error {
 		}
 		buf = bytes.NewReader(b)
 	}
-	req, err := http.NewRequest(method, c.base+"/"+path, buf)
+	req, err := http.NewRequest(method, c.base+"/v2/"+path, buf)
 	if err != nil {
 		return err
 	}
@@ -220,7 +220,7 @@ func run(ctx context.Context, wsURL string, labels int, rate float64, rng *rand.
 }
 
 func main() {
-	base := flag.String("url", "http://localhost:8081/deephub/v1", "DeepHub API base URL")
+	base := flag.String("url", "http://localhost:8081/deephub", "DeepHub base URL, without the API version")
 	labels := flag.Int("labels", 100, "number of OX-Labels")
 	rate := flag.Float64("rate", 1, "position updates per second and label")
 	flag.Parse()
@@ -235,7 +235,7 @@ func main() {
 	case "run":
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 		defer stop()
-		err = run(ctx, strings.Replace(c.base, "http", "ws", 1)+"/ws/socket", *labels, *rate, rand.New(rand.NewPCG(1, 2)))
+		err = run(ctx, strings.Replace(c.base, "http", "ws", 1)+"/v1/ws/socket", *labels, *rate, rand.New(rand.NewPCG(1, 2)))
 	default:
 		err = fmt.Errorf("usage: simulator [flags] setup|run|teardown")
 	}
