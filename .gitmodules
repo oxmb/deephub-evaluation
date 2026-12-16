@@ -1,0 +1,3 @@
+[submodule "upstream/deephub-basic-setup"]
+	path = upstream/deephub-basic-setup
+	url = https://github.com/flowcate/deephub-basic-setup

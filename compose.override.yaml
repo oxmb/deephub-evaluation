@@ -1,0 +1,4 @@
+services:
+  deephub:
+    environment:
+      - DEEPHUB_LICENSE_KEY=${DEEPHUB_LICENSE_KEY:?set DEEPHUB_LICENSE_KEY in .env}
