@@ -5,6 +5,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/sha1"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -22,8 +23,9 @@ import (
 	"github.com/coder/websocket/wsjson"
 )
 
+var hallID = uuidOf("hall")
+
 const (
-	hallID       = "hall"
 	hallWidth    = 50.0
 	hallDepth    = 30.0
 	routerRange  = 13.0
@@ -46,7 +48,16 @@ var routers = []router{
 
 func labelID(i int) string  { return fmt.Sprintf("label-%03d", i) }
 func threadID(i int) string { return labelID(i) + "-thread" }
-func assetID(i int) string  { return fmt.Sprintf("asset-%03d", i) }
+func assetID(i int) string  { return uuidOf(fmt.Sprintf("asset-%03d", i)) }
+
+// uuidOf returns a name-based UUID, so that each run creates the same zone,
+// trackable and fence IDs and teardown finds them again.
+func uuidOf(name string) string {
+	h := sha1.Sum([]byte("deephub-evaluation/" + name))
+	h[6] = h[6]&0x0f | 0x50
+	h[8] = h[8]&0x3f | 0x80
+	return fmt.Sprintf("%x-%x-%x-%x-%x", h[0:4], h[4:6], h[6:8], h[8:10], h[10:16])
+}
 
 func wgs84(p point) []float64 {
 	return []float64{
@@ -69,7 +80,7 @@ func entities(labels int) [][2]any {
 	}}}
 	for _, r := range routers {
 		out = append(out, [2]any{"zones", map[string]any{
-			"id": r.ID, "type": "ibeacon", "name": "Thread router " + r.ID,
+			"id": uuidOf(r.ID), "type": "ibeacon", "name": "Thread router " + r.ID,
 			"position": geoPoint(wgs84(r.Pos)), "radius": routerRange,
 		}})
 	}
@@ -78,12 +89,12 @@ func entities(labels int) [][2]any {
 			[2]any{"providers", map[string]any{"id": labelID(i), "type": "uwb", "name": labelID(i)}},
 			[2]any{"providers", map[string]any{"id": threadID(i), "type": "ibeacon", "name": threadID(i)}},
 			[2]any{"trackables", map[string]any{
-				"id": assetID(i), "type": "omlox", "name": assetID(i),
+				"id": assetID(i), "type": "omlox", "name": fmt.Sprintf("asset-%03d", i),
 				"location_providers": []string{labelID(i), threadID(i)},
 			}})
 	}
 	out = append(out, [2]any{"fences", map[string]any{
-		"id": "material-call-area", "name": "Material call area", "crs": hallID, "zone_id": hallID,
+		"id": uuidOf("material-call-area"), "name": "Material call area", "crs": "local", "zone_id": hallID,
 		"region": map[string]any{"type": "Polygon", "coordinates": [][][]float64{{{0, 0}, {10, 0}, {10, 10}, {0, 10}, {0, 0}}}},
 	}})
 	return out
@@ -199,7 +210,7 @@ func run(ctx context.Context, wsURL string, labels int, rate float64, rng *rand.
 			})
 			for _, r := range nearRouters(pos[i]) {
 				prox = append(prox, map[string]any{
-					"source": r.ID, "provider_type": "ibeacon", "provider_id": threadID(i), "timestamp_generated": now,
+					"source": uuidOf(r.ID), "provider_type": "ibeacon", "provider_id": threadID(i), "timestamp_generated": now,
 				})
 			}
 		}

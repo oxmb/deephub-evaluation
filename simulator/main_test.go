@@ -6,6 +6,7 @@ import (
 	"math/rand/v2"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -83,6 +84,20 @@ func TestSetupCreatesEveryEntityOnce(t *testing.T) {
 	for k, n := range posts {
 		if n != 1 {
 			t.Errorf("%s created %d times", k, n)
+		}
+	}
+}
+
+func TestHubAssignedEntitiesHaveStableUUIDs(t *testing.T) {
+	re := regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
+	first, again := entities(3), entities(3)
+	for i, e := range first {
+		id := e[1].(map[string]any)["id"].(string)
+		if e[0] != "providers" && !re.MatchString(id) {
+			t.Errorf("%s id %q is not a UUID", e[0], id)
+		}
+		if again[i][1].(map[string]any)["id"] != id {
+			t.Errorf("%s id %q changes between runs", e[0], id)
 		}
 	}
 }
